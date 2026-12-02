@@ -283,14 +283,21 @@ $external_links_query = new WP_Query(array(
                         $file_info = ibew_local_53_get_resource_file_info(get_the_ID());
                         $icon_bg_color = '#fef3c7';
                         $icon_color = '#d97706';
+                        $photo_url = ibew_local_53_get_resource_photo_url(get_the_ID());
                     ?>
                         <article class="resource-card" data-title="<?php echo esc_attr(strtolower(get_the_title())); ?>">
                             <div class="resource-card-content">
+                                <?php if ($photo_url) : ?>
+                                    <div class="resource-icon resource-icon--photo">
+                                        <img src="<?php echo esc_url($photo_url); ?>" alt="<?php echo esc_attr(get_the_title()); ?>" loading="lazy" decoding="async" />
+                                    </div>
+                                <?php else : ?>
                                 <div class="resource-icon" style="background-color: <?php echo esc_attr($icon_bg_color); ?>;">
                                     <svg width="30" height="36" viewBox="0 0 30 36" fill="none" xmlns="http://www.w3.org/2000/svg">
                                         <path d="M18.75 0H3.75C1.6875 0 0 1.6875 0 3.75V32.25C0 34.3125 1.6875 36 3.75 36H26.25C28.3125 36 30 34.3125 30 32.25V11.25L18.75 0ZM22.5 28.5H7.5V24.75H22.5V28.5ZM22.5 21H7.5V17.25H22.5V21ZM16.875 13.125V2.8125L27.1875 13.125H16.875Z" fill="<?php echo esc_attr($icon_color); ?>"/>
                                     </svg>
                                 </div>
+                                <?php endif; ?>
                                 <div class="resource-info">
                                     <h3 class="resource-title"><?php the_title(); ?></h3>
                                     <?php if ($file_info) : ?>

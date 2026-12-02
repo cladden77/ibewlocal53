@@ -6237,6 +6237,18 @@ article.single-event {
     flex-shrink: 0;
 }
 
+.resource-icon--photo {
+    overflow: hidden;
+    background-color: #f3f4f6;
+}
+
+.resource-icon--photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
 .resource-info {
     flex: 1;
     min-width: 0;

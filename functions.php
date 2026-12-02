@@ -1113,7 +1113,12 @@ function ibew_local_53_resource_meta_box_callback($post) {
     $file_id = get_post_meta($post->ID, 'resource_file_id', true);
     $link_url = get_post_meta($post->ID, 'resource_link_url', true);
     $logo_id = get_post_meta($post->ID, 'resource_link_logo_id', true);
+    $photo_id = get_post_meta($post->ID, 'resource_photo_id', true);
     $display_order = get_post_meta($post->ID, 'resource_display_order', true);
+    $photo_url = $photo_id ? wp_get_attachment_image_url($photo_id, 'medium') : '';
+    if ($photo_id && !$photo_url) {
+        $photo_url = wp_get_attachment_url($photo_id);
+    }
     
     // Get file metadata if exists
     $file_name = '';
@@ -1262,6 +1267,28 @@ function ibew_local_53_resource_meta_box_callback($post) {
         <p class="description" style="margin-top: 10px;">
             <?php _e('Upload a PDF, DOC, DOCX, XLS, XLSX, or other document file. Documents will appear in the "Official Documents" section.', 'ibew-local-53'); ?>
         </p>
+
+        <hr style="margin: 20px 0 16px; border: 0; border-top: 1px solid #ddd;" />
+
+        <p style="margin: 0 0 8px;"><strong><?php _e('Training Photo', 'ibew-local-53'); ?></strong></p>
+        <input type="hidden" id="resource_photo_id" name="resource_photo_id" value="<?php echo esc_attr($photo_id); ?>" />
+
+        <div id="resource-photo-preview" style="margin-bottom: 12px; <?php echo $photo_url ? '' : 'display:none;'; ?>">
+            <div style="background: #fff; padding: 12px; border-radius: 4px; border: 1px solid #ddd; display: inline-flex;">
+                <img id="resource-photo-image" src="<?php echo esc_url($photo_url); ?>" alt="" style="max-width: 160px; max-height: 120px; width: auto; height: auto; object-fit: contain;" />
+            </div>
+        </div>
+
+        <button type="button" class="button button-secondary" id="upload-resource-photo-btn">
+            <?php echo $photo_id ? __('Change Photo', 'ibew-local-53') : __('Upload Photo', 'ibew-local-53'); ?>
+        </button>
+        <button type="button" class="button" id="remove-resource-photo-btn" style="<?php echo $photo_id ? '' : 'display:none;'; ?>">
+            <?php _e('Remove Photo', 'ibew-local-53'); ?>
+        </button>
+
+        <p class="description" style="margin-top: 8px;">
+            <?php _e('Optional. For resources in the "Training" category, this photo replaces the default document icon on the Resources page. If no photo is set, the default icon is used.', 'ibew-local-53'); ?>
+        </p>
     </div>
     
     <!-- External Link Fields -->
@@ -1378,6 +1405,53 @@ function ibew_local_53_resource_meta_box_callback($post) {
             $('#upload-resource-btn').text('<?php _e('Upload File', 'ibew-local-53'); ?>');
         });
 
+        // Media uploader for training photos
+        var photoUploader;
+
+        $('#upload-resource-photo-btn').on('click', function(e) {
+            e.preventDefault();
+
+            if (photoUploader) {
+                photoUploader.open();
+                return;
+            }
+
+            photoUploader = wp.media({
+                title: '<?php echo esc_js(__('Select or Upload a Photo', 'ibew-local-53')); ?>',
+                button: {
+                    text: '<?php echo esc_js(__('Use this photo', 'ibew-local-53')); ?>'
+                },
+                multiple: false,
+                library: {
+                    type: 'image'
+                }
+            });
+
+            photoUploader.on('select', function() {
+                var attachment = photoUploader.state().get('selection').first().toJSON();
+                var previewUrl = (attachment.sizes && attachment.sizes.medium)
+                    ? attachment.sizes.medium.url
+                    : attachment.url;
+
+                $('#resource_photo_id').val(attachment.id);
+                $('#resource-photo-image').attr('src', previewUrl);
+                $('#resource-photo-preview').show();
+                $('#remove-resource-photo-btn').show();
+                $('#upload-resource-photo-btn').text('<?php echo esc_js(__('Change Photo', 'ibew-local-53')); ?>');
+            });
+
+            photoUploader.open();
+        });
+
+        $('#remove-resource-photo-btn').on('click', function(e) {
+            e.preventDefault();
+            $('#resource_photo_id').val('');
+            $('#resource-photo-image').attr('src', '');
+            $('#resource-photo-preview').hide();
+            $(this).hide();
+            $('#upload-resource-photo-btn').text('<?php echo esc_js(__('Upload Photo', 'ibew-local-53')); ?>');
+        });
+
         // Media uploader for external link logos
         var logoUploader;
 
@@ -1489,6 +1563,16 @@ function ibew_local_53_save_resource_meta($post_id) {
         }
     }
 
+    // Save training photo
+    if (isset($_POST['resource_photo_id'])) {
+        $photo_id = absint($_POST['resource_photo_id']);
+        if ($photo_id) {
+            update_post_meta($post_id, 'resource_photo_id', $photo_id);
+        } else {
+            delete_post_meta($post_id, 'resource_photo_id');
+        }
+    }
+
     // Save display order
     if (isset($_POST['resource_display_order'])) {
         update_post_meta($post_id, 'resource_display_order', absint($_POST['resource_display_order']));
@@ -1538,6 +1622,26 @@ function ibew_local_53_fix_svg_filetype($data, $file, $filename, $mimes) {
     return $data;
 }
 add_filter('wp_check_filetype_and_ext', 'ibew_local_53_fix_svg_filetype', 10, 4);
+
+/**
+ * Get the uploaded photo URL for a resource (used on Training cards), if one is set.
+ *
+ * @param int $post_id Resource post ID.
+ * @return string|null Photo URL or null when no photo is available.
+ */
+function ibew_local_53_get_resource_photo_url($post_id) {
+    $photo_id = absint(get_post_meta($post_id, 'resource_photo_id', true));
+    if (!$photo_id) {
+        return null;
+    }
+
+    $photo_url = wp_get_attachment_image_url($photo_id, 'medium');
+    if (!$photo_url) {
+        $photo_url = wp_get_attachment_url($photo_id);
+    }
+
+    return $photo_url ? $photo_url : null;
+}
 
 /**
  * Get the logo URL for an external link resource, if one is set.
